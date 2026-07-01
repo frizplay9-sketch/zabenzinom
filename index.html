@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>zabenzinom</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at 30% 40%, #0b1a2e, #030811);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            transition: background 0.4s ease;
+        }
+        body.light {
+            background: radial-gradient(circle at 30% 40%, #e8edf2, #c8d2de);
+        }
+
+        .game-wrapper {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+            padding: 24px 28px 28px 28px;
+            max-width: 600px;
+            width: 100%;
+            transition: 0.3s;
+            position: relative;
+        }
+        body.light .game-wrapper {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #00b4d8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.5px;
+        }
+        .logo span {
+            color: #fff;
+            text-shadow: 0 0 12px rgba(0, 180, 216, 0.3);
+        }
+        body.light .logo span {
+            color: #0b1a2e;
+            text-shadow: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .controls button {
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.25s;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e8edf2;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        body.light .controls button {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1a2634;
+            border-color: rgba(0, 0, 0, 0.08);
+        }
+        .controls button:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+        .controls .theme-btn {
+            font-size: 1.1rem;
+            padding: 4px 10px;
+        }
+        .controls .restart-btn {
+            background: linear-gradient(145deg, #0077b6, #00b4d8);
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);
+        }
+        .controls .restart-btn:hover {
+            box-shadow: 0 6px 16px rgba(0, 180, 216, 0.5);
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        body.light .scoreboard {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .scoreboard span {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .scoreboard .score-label {
+            opacity: 1;
+            color: #b0c4d9;
+        }
+        body.light .scoreboard .score-label {
+            color: #2c3e50;
+        }
+        .scoreboard .score-value {
+            color: #ffffff;
+        }
+        .scoreboard .record-value {
+            color: #facc15;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 28px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
+        }
+        body.light .canvas-container {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: crisp-edges;
+        }
+
+        /* Оверлей */
+        .game-overlay {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 28px;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        .game-overlay.visible {
+            display: flex;
+        }
+        .game-overlay h2 {
+            font-size: 2.6rem;
+            margin-bottom: 6px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+        .game-overlay .sub {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+        .game-overlay .final-score {
+            font-size: 1.2rem;
+            margin: 8px 0 18px;
+        }
+        .game-overlay .final-score span {
+            color: #facc15;
+            font-weight: 700;
+        }
+        .game-overlay button {
+            padding: 12px 36px;
+            border-radius: 40px;
+            border: none;
+            background: linear-gradient(145deg, #0077b6, #00b4d8);
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 24px rgba(0, 180, 216, 0.4);
+        }
+        .game-overlay button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 32px rgba(0, 180, 216, 0.6);
+        }
+
+        .hint {
+            text-align: center;
+            font-size: 0.75rem;
+            opacity: 0.35;
+            margin-top: 12px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ===== Улучшения для мобильных устройств ===== */
+        @media (max-width: 500px) {
+            .game-wrapper {
+                padding: 12px 12px 16px;
+                border-radius: 28px;
+            }
+            .logo {
+                font-size: 1.2rem;
+            }
+            .controls button {
+                font-size: 0.8rem;
+                padding: 8px 14px;
+            }
+            .controls .theme-btn {
+                font-size: 1.2rem;
+                padding: 6px 12px;
+            }
+            .scoreboard {
+                padding: 8px 12px;
+                margin-bottom: 10px;
+            }
+            .scoreboard span {
+                font-size: 1.1rem;
+            }
+            .game-overlay h2 {
+                font-size: 2rem;
+            }
+            .game-overlay button {
+                padding: 14px 32px;
+                font-size: 1rem;
+                min-width: 180px;
+            }
+            .game-overlay .sub {
+                font-size: 0.95rem;
+            }
+            .game-overlay .final-score {
+                font-size: 1.1rem;
+            }
+            .hint {
+                font-size: 0.7rem;
+                margin-top: 8px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .controls button {
+                font-size: 0.7rem;
+                padding: 6px 10px;
+            }
+            .scoreboard span {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="logo">
+                <span style="color:#00b4d8;">🚗</span>
+                <span>zabenzinom</span>
+            </div>
+            <div class="controls">
+                <button class="restart-btn" id="restartBtn">↻ Новая</button>
+                <button class="theme-btn" id="themeToggle">🌙</button>
+            </div>
+        </div>
+
+        <div class="scoreboard">
+            <span><span class="score-label">🏆 Очки:</span> <span class="score-value" id="scoreDisplay">0</span></span>
+            <span><span class="score-label">📈 Рекорд:</span> <span class="record-value" id="recordDisplay">0</span></span>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="500" height="500"></canvas>
+            <div class="game-overlay visible" id="gameOverlay">
+                <h2>🚗 zabenzinom</h2>
+                <div class="sub">Собери все канистры с бензином</div>
+                <div class="final-score" style="font-size:0.9rem; opacity:0.6;">⬆️⬇️⬅️➡️  или  W A S D</div>
+                <button id="startBtn">Начать игру</button>
+            </div>
+        </div>
+
+        <div class="hint">Пробел — пауза • На мобильных — свайпы</div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  ИГРА "zabenzinom" — мобильная оптимизация
+        // ================================================================
+
+        const GRID_SIZE = 20;
+        const TICK_INTERVAL_MS = 160;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const recordDisplay = document.getElementById('recordDisplay');
+        const gameOverlay = document.getElementById('gameOverlay');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const themeToggle = document.getElementById('themeToggle');
+
+        // --- Переменные игры ---
+        let snake = [];
+        let direction = { dx: 1, dy: 0 };
+        let nextDirection = { dx: 1, dy: 0 };
+        let food = { x: 8, y: 8 };
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('zabenzinom_high')) || 0;
+        let gameOver = false;
+        let paused = false;
+        let gameStarted = false;
+        let gameInterval = null;
+        let glow = 0;
+
+        // --- Картинки машин ---
+        let carImg = null;
+        let car2Img = null;
+        let imagesLoaded = false;
+
+        function loadImages() {
+            carImg = new Image();
+            carImg.src = 'car.png';
+            carImg.onerror = () => { carImg = null; };
+            carImg.onload = () => { checkImagesLoaded(); };
+
+            car2Img = new Image();
+            car2Img.src = 'car2.jpg';
+            car2Img.onerror = () => { car2Img = null; };
+            car2Img.onload = () => { checkImagesLoaded(); };
+        }
+
+        function checkImagesLoaded() {
+            if (carImg && carImg.complete && carImg.naturalWidth > 0 &&
+                car2Img && car2Img.complete && car2Img.naturalWidth > 0) {
+                imagesLoaded = true;
+            }
+        }
+
+        // ===== Инициализация =====
+        function initGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 },
+            ];
+            direction = { dx: 1, dy: 0 };
+            nextDirection = { dx: 1, dy: 0 };
+            score = 0;
+            gameOver = false;
+            paused = false;
+            gameStarted = true;
+            gameOverlay.classList.remove('visible');
+            spawnFood();
+            updateScore();
+            clearInterval(gameInterval);
+            gameInterval = setInterval(gameTick, TICK_INTERVAL_MS);
+            draw();
+        }
+
+        // ===== Спавн еды =====
+        function spawnFood() {
+            const maxAttempts = 1000;
+            for (let i = 0; i < maxAttempts; i++) {
+                const x = Math.floor(Math.random() * GRID_SIZE);
+                const y = Math.floor(Math.random() * GRID_SIZE);
+                if (!snake.some(seg => seg.x === x && seg.y === y)) {
+                    food = { x, y };
+                    return;
+                }
+            }
+            gameOver = true;
+            gameStarted = false;
+            clearInterval(gameInterval);
+            showOverlay('🏆 Победа!', `Очки: ${score}`, true);
+        }
+
+        // ===== Обновление счёта =====
+        function updateScore() {
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('zabenzinom_high', String(highScore));
+            }
+            recordDisplay.textContent = highScore;
+        }
+
+        // ===== Игровой тик =====
+        function gameTick() {
+            if (gameOver || paused || !gameStarted) return;
+            direction = { ...nextDirection };
+
+            const head = snake[0];
+            const newHead = {
+                x: head.x + direction.dx,
+                y: head.y + direction.dy,
+            };
+
+            if (newHead.x < 0 || newHead.x >= GRID_SIZE || newHead.y < 0 || newHead.y >= GRID_SIZE) {
+                endGame();
+                return;
+            }
+
+            const willEat = (newHead.x === food.x && newHead.y === food.y);
+            let tail = null;
+            if (!willEat) {
+                tail = snake.pop();
+            }
+
+            if (snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
+                endGame();
+                return;
+            }
+
+            snake.unshift(newHead);
+
+            if (willEat) {
+                score++;
+                updateScore();
+                if (tail) snake.push(tail);
+                else {
+                    const last = snake[snake.length - 1];
+                    snake.push({ ...last });
+                }
+                spawnFood();
+                glow = 1;
+            }
+
+            draw();
+        }
+
+        // ===== Конец игры =====
+        function endGame() {
+            gameOver = true;
+            gameStarted = false;
+            clearInterval(gameInterval);
+            showOverlay('Лошпед хехе', `Очки: ${score}`, false);
+            draw();
+        }
+
+        // ===== Показать оверлей =====
+        function showOverlay(title, sub, isWin) {
+            const overlay = gameOverlay;
+            overlay.querySelector('h2').textContent = title;
+            overlay.querySelector('.sub').textContent = isWin ? '🎉 Милый Ублюдок)' : 'Попробуй ещё раз!';
+            overlay.querySelector('.final-score').innerHTML = sub;
+            overlay.querySelector('button').textContent = 'Играть снова';
+            overlay.classList.add('visible');
+            gameStarted = false;
+        }
+
+        // ===== Отрисовка =====
+        function draw() {
+            const size = canvas.width / GRID_SIZE;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // --- Фон ---
+            const grad = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 50,
+                canvas.width / 2, canvas.height / 2, canvas.width * 0.7
+            );
+            grad.addColorStop(0, '#1e2a3a');
+            grad.addColorStop(1, '#0d1520');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Сетка
+            ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * size, 0);
+                ctx.lineTo(i * size, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * size);
+                ctx.lineTo(canvas.width, i * size);
+                ctx.stroke();
+            }
+
+            // --- Еда ---
+            const fx = food.x * size + size / 2;
+            const fy = food.y * size + size / 2;
+            ctx.shadowColor = 'rgba(255, 200, 0, 0.6)';
+            ctx.shadowBlur = 20;
+            ctx.font = `${size * 0.75}px serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#facc15';
+            ctx.fillText('⛽', fx, fy + 1);
+            ctx.shadowBlur = 0;
+
+            // --- Машины ---
+            snake.forEach((seg, index) => {
+                const x = seg.x * size;
+                const y = seg.y * size;
+                const pad = size * 0.04;
+                const isHead = (index === 0);
+
+                let img = isHead ? carImg : car2Img;
+
+                if (img && img.complete && img.naturalWidth > 0) {
+                    ctx.save();
+                    ctx.shadowColor = isHead ? 'rgba(0, 212, 255, 0.4)' : 'rgba(34, 197, 94, 0.2)';
+                    ctx.shadowBlur = isHead ? 20 : 10;
+                    ctx.drawImage(img, x + pad, y + pad, size - pad * 2, size - pad * 2);
+                    ctx.restore();
+                } else {
+                    ctx.font = `${size * 0.55}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(isHead ? '🚗' : '🚙', x + size / 2, y + size / 2 + 1);
+                    ctx.shadowBlur = 0;
+                }
+            });
+
+            // Свечение
+            if (glow > 0) {
+                ctx.fillStyle = `rgba(255, 215, 0, ${glow * 0.12})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                glow -= 0.02;
+                if (glow < 0) glow = 0;
+            }
+
+            // Пауза
+            if (paused && gameStarted) {
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#fff';
+                ctx.font = '2.2rem sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⏸', canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        // ===== Управление =====
+        function setDirection(dx, dy) {
+            if (gameOver || paused || !gameStarted) return;
+            if (direction.dx === -dx && direction.dy === -dy) return;
+            nextDirection = { dx, dy };
+        }
+
+        function togglePause() {
+            if (gameOver || !gameStarted) return;
+            paused = !paused;
+            draw();
+        }
+
+        // ===== Старт / Рестарт =====
+        function startGame() {
+            gameOverlay.classList.remove('visible');
+            initGame();
+        }
+
+        // ===== Обработчики =====
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) {
+                e.preventDefault();
+            }
+            switch (key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    setDirection(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    setDirection(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    setDirection(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    setDirection(1, 0);
+                    break;
+                case ' ':
+                    togglePause();
+                    break;
+            }
+        });
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', () => {
+            if (!gameStarted) startGame();
+            else initGame();
+        });
+
+        themeToggle.addEventListener('click', function() {
+            document.body.classList.toggle('light');
+            const isDark = !document.body.classList.contains('light');
+            this.textContent = isDark ? '🌙' : '☀️';
+        });
+
+        // === Улучшенные свайпы для мобильных ===
+        let touchStartX = 0,
+            touchStartY = 0;
+        let isSwiping = false;
+
+        canvas.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            isSwiping = true;
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (!isSwiping) return;
+            isSwiping = false;
+            if (gameOver || paused || !gameStarted) return;
+            const touch = e.changedTouches[0];
+            const dx = touch.clientX - touchStartX;
+            const dy = touch.clientY - touchStartY;
+            if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return; // увеличил порог
+            if (Math.abs(dx) > Math.abs(dy)) {
+                setDirection(dx > 0 ? 1 : -1, 0);
+            } else {
+                setDirection(0, dy > 0 ? 1 : -1);
+            }
+        }, { passive: false });
+
+        // ===== Загрузка картинок и стартовый экран =====
+        loadImages();
+
+        (function initDisplay() {
+            recordDisplay.textContent = highScore;
+            const size = canvas.width / GRID_SIZE;
+            ctx.fillStyle = '#0d1520';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(255,255,255,0.03)';
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * size, 0);
+                ctx.lineTo(i * size, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * size);
+                ctx.lineTo(canvas.width, i * size);
+                ctx.stroke();
+            }
+            ctx.font = '3rem serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#facc15';
+            ctx.shadowColor = 'rgba(255,200,0,0.5)';
+            ctx.shadowBlur = 30;
+            ctx.fillText('⛽', canvas.width / 2, canvas.height / 2 - 20);
+            ctx.shadowBlur = 0;
+            ctx.font = '1.8rem serif';
+            ctx.fillStyle = '#00b4d8';
+            ctx.fillText('🚗', canvas.width / 2 - 120, canvas.height / 2 + 60);
+            ctx.fillText('🚗', canvas.width / 2 + 120, canvas.height / 2 + 60);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillText('🚙', canvas.width / 2 - 180, canvas.height / 2 - 40);
+            ctx.fillText('🚙', canvas.width / 2 + 180, canvas.height / 2 - 40);
+        })();
+    </script>
+</body>
+</html>
